@@ -1,12 +1,4 @@
-/* ==========================================================
-   SISTEMA CAÓTICO
-   Lógica do site em JavaScript.
-   Os nomes das variáveis e funções estão em português.
-   Não usa IA, servidor ou bibliotecas externas.
-   ========================================================== */
-
-// Encontra um elemento da página pelo ID.
-// Exemplo: encontrar("nomePersonagem") encontra aquele campo no HTML.
+ 
 function encontrar(id) {
     return document.getElementById(id);
 }
@@ -16,8 +8,10 @@ function copiarDados(dados) {
     return JSON.parse(JSON.stringify(dados));
 }
 
-// Dados iniciais da ficha. 
-// RECURSOS: Vida, Esforço e Mana 
+// Dados iniciais da ficha. Altere estes valores se quiser
+// começar todas as fichas com outros atributos ou recursos.
+//
+// RECURSOS: Vida, Esforço e Mana usam a mesma estrutura.
 // Para criar um recurso novo (Sanidade, Fé, Munição...),
 // copie um bloco da lista "recursos" e troque os dados.
 //   id         : nome interno, sem espaços e sem acentos (único)
@@ -33,16 +27,20 @@ function copiarDados(dados) {
 const fichaInicial = {
     nome: "",
     classe: "",
-    nivel: 5,
+    nivel: 1,
     conceito: "",
+    // ATRIBUTOS: cada um tem
+    //   fino : bônus fixo somado ao resultado (ex.: +5)
+    //   dados: quantidade de dados do bruto (ex.: 3)
+    //   lado : tamanho desses dados (ex.: 8 para 3d8)
+    // Corpo bruto 3d8 e fino +5 vêm do seu exemplo; os outros valores
+    // são só de teste. Troque pelos valores do seu sistema.
     atributos: [
-        { nome: "Corpo", bruto: 4, fino: 13 },
-        { nome: "Alma", bruto: 1, fino: 3 },
-        { nome: "Consciência", bruto: 0, fino: 4 },
-        { nome: "Fala", bruto: 0, fino: 6 },
-        { nome: "Defesa", bruto: 0, fino: 6 }
-            ],
-
+        { id: "corpo", nome: "Corpo", fino: 5, dados: 3, lado: 8 },
+        { id: "alma", nome: "Alma", fino: 1, dados: 2, lado: 6 },
+        { id: "consciencia", nome: "Consciência", fino: 0, dados: 2, lado: 6 },
+        { id: "fala", nome: "Fala", fino: 0, dados: 2, lado: 6 }
+    ],
     recursos: [
         {
             id: "vida",
@@ -52,7 +50,7 @@ const fichaInicial = {
             simbolo: "✦",
             atual: 91,
             maximo: 91,
-            cor: ["#3d0303", "#da5d5d"],
+            cor: ["#8c4caa", "#c17bcf"],
             alertaBaixo: true,
             rotuloDano: "Receber dano",
             rotuloCura: "Recuperar vida",
@@ -68,7 +66,7 @@ const fichaInicial = {
             atual: 61,
             maximo: 61,
             cor: ["#a8782f", "#e0b45c"],
-            alertaBaixo: true,
+            alertaBaixo: false,
             rotuloDano: "Usar esforço",
             rotuloCura: "Recuperar esforço",
             acaoDano: "Esforço usado",
@@ -80,8 +78,8 @@ const fichaInicial = {
             subtitulo: "RESERVA MÍSTICA",
             sigla: "PM",
             simbolo: "✺",
-            atual: 16,
-            maximo: 16,
+            atual: 30,
+            maximo: 30,
             cor: ["#3f6fb5", "#7fb0ec"],
             alertaBaixo: false,
             rotuloDano: "Gastar mana",
@@ -89,6 +87,45 @@ const fichaInicial = {
             acaoDano: "Mana gasta",
             acaoCura: "Mana recuperada"
         }
+    ],
+    // PERÍCIAS: lista de exemplo. Troque nomes e atributos pelos do seu sistema.
+    //   id       : nome interno, sem espaços e sem acentos (único)
+    //   nome     : como aparece na ficha
+    //   atributo : id do atributo usado na rolagem (corpo, alma, consciencia, fala)
+    //   dado     : tamanho do dado da perícia (4, 6, 8 ou 10)
+     pericias: [
+        { id: "Luta", nome: "Luta", atributo: "corpo", dado: 4 },
+        { id: "Fuga", nome: "Fuga", atributo: "corpo", dado: 4 },
+        { id: "Resistencia", nome: "Resistência", atributo: "corpo", dado: 4 },
+        { id: "Reflexo", nome: "Reflexo", atributo: "corpo", dado: 4 },
+        { id: "Constituicao", nome: "Constituição", atributo: "corpo", dado: 4 },
+        { id: "Atletismo", nome: "Atletismo", atributo: "corpo", dado: 4 },
+        { id: "Iniciativa", nome: "Iniciativa", atributo: "corpo", dado: 4 },
+        { id: "Furtividade", nome: "Furtividade", atributo: "corpo", dado: 4 },
+        { id: "Pontaria", nome: "Pontaria", atributo: "corpo", dado: 4 },
+
+        { id: "Atualidades", nome: "Atualidades", atributo: "consciencia", dado: 4 },
+        { id: "Medicina", nome: "Medicina", atributo: "consciencia", dado: 4 },
+        { id: "Encontrar", nome: "Encontrar", atributo: "consciencia", dado: 4 },
+        { id: "Crime", nome: "Crime", atributo: "consciencia", dado: 4 },
+        { id: "Mecânica", nome: "Mecânica", atributo: "consciencia", dado: 4 },
+        { id: "Percepção", nome: "Percepção", atributo: "consciencia", dado: 4 },
+        { id: "Religião", nome: "Religião", atributo: "consciencia", dado: 4 },
+
+        { id: "MCorpo", nome: "M. Corpo", atributo: "Alma", dado: 4 },
+        { id: "MAlma", nome: "M. Alma", atributo: "Alma", dado: 4 },
+        { id: "MMaldição", nome: "M. Maldição", atributo: "Alma", dado: 4 },
+        { id: "MElemental", nome: "M. Elemental", atributo: "Alma", dado: 4 },
+        { id: "MSimples", nome: "M. Simples", atributo: "Alma", dado: 4 },
+        { id: "MLuminosa", nome: "M. Luminosa", atributo: "Alma", dado: 4 },
+        { id: "Vontade", nome: "Vontade", atributo: "Alma", dado: 4 },
+        { id: "Sensibilidade", nome: "Sensibilidade", atributo: "Alma", dado: 4 },
+
+        { id: "Convencer", nome: "Convencer", atributo: "Fala", dado: 4 },
+        { id: "Enganar", nome: "Enganar", atributo: "Fala", dado: 4 },
+        { id: "Seduzir", nome: "Seduzir", atributo: "Fala", dado: 4 },
+        { id: "Intimidar", nome: "Intimidar", atributo: "Fala", dado: 4 },
+        { id: "Intuição", nome: "Intuição", atributo: "Fala", dado: 4 },
     ],
     inventario: [],
     habilidades: [],
@@ -98,10 +135,6 @@ const fichaInicial = {
 };
 
 // Junta os recursos salvos com a lista atual de recursos.
-// - Só os valores atual/máximo vêm da ficha salva; nomes e textos vêm
-//   sempre deste arquivo, então editar o código funciona na hora.
-// - Recursos novos no código aparecem em fichas já salvas.
-// - Fichas antigas (que guardavam vidaAtual/vidaMaxima) são convertidas.
 function mesclarRecursos(dadosSalvos) {
     const recursos = copiarDados(fichaInicial.recursos);
     const salvos = Array.isArray(dadosSalvos.recursos) ? dadosSalvos.recursos : [];
@@ -125,8 +158,56 @@ function mesclarRecursos(dadosSalvos) {
     return recursos;
 }
 
+// Tamanhos de dado permitidos.
+const LADOS_ATRIBUTO = [4, 6, 8, 10, 12];
+const LADOS_PERICIA = [4, 6, 8, 10];
+
+// Junta os atributos salvos com a lista atual.
+// Só os números (fino, dados, lado) vêm da ficha salva; nomes vêm deste arquivo.
+// Fichas antigas guardavam o bruto como um número só: esse valor é ignorado
+// e o bruto volta ao valor inicial (quantidade de dados + tamanho do dado).
+function mesclarAtributos(dadosSalvos) {
+    const atributos = copiarDados(fichaInicial.atributos);
+    const salvos = Array.isArray(dadosSalvos.atributos) ? dadosSalvos.atributos : [];
+
+    atributos.forEach(function (atributo) {
+        const salvo = salvos.find(function (item) {
+            return item.id === atributo.id || item.nome === atributo.nome;
+        });
+
+        if (!salvo) return;
+
+        atributo.fino = Math.trunc(Number(salvo.fino) || 0);
+
+        if (salvo.dados !== undefined && LADOS_ATRIBUTO.includes(Number(salvo.lado))) {
+            atributo.dados = Math.max(0, Math.min(20, Math.trunc(Number(salvo.dados) || 0)));
+            atributo.lado = Number(salvo.lado);
+        }
+    });
+
+    return atributos;
+}
+
+// Junta os dados salvos das perícias com a lista atual.
+// Só o tamanho do dado vem da ficha salva.
+function mesclarPericias(dadosSalvos) {
+    const pericias = copiarDados(fichaInicial.pericias);
+    const salvas = Array.isArray(dadosSalvos.pericias) ? dadosSalvos.pericias : [];
+
+    pericias.forEach(function (pericia) {
+        const salva = salvas.find(function (item) {
+            return item.id === pericia.id;
+        });
+
+        if (salva && LADOS_PERICIA.includes(Number(salva.dado))) {
+            pericia.dado = Number(salva.dado);
+        }
+    });
+
+    return pericias;
+}
+
 // Recupera a ficha salva no navegador.
-// Se ainda não existir uma ficha salva, usa os dados iniciais.
 function carregarFicha() {
     const fichaSalva = localStorage.getItem("fichaSistemaCaotico");
 
@@ -136,6 +217,8 @@ function carregarFicha() {
             const fichaCarregada = Object.assign(copiarDados(fichaInicial), dadosSalvos);
 
             fichaCarregada.recursos = mesclarRecursos(dadosSalvos);
+            fichaCarregada.atributos = mesclarAtributos(dadosSalvos);
+            fichaCarregada.pericias = mesclarPericias(dadosSalvos);
             delete fichaCarregada.vidaAtual;
             delete fichaCarregada.vidaMaxima;
 
@@ -190,6 +273,18 @@ function registrarHistorico(mensagem) {
     salvarFicha();
 }
 
+/* ---------- ATRIBUTOS ---------- */
+
+// Mostra um número com sinal: +5, −2, +0.
+function comSinal(numero) {
+    return (numero < 0 ? "−" : "+") + Math.abs(numero);
+}
+
+// Texto do bruto de um atributo. Exemplo: "3d8".
+function textoBruto(atributo) {
+    return atributo.dados + "d" + atributo.lado;
+}
+
 // Mostra os atributos na tela.
 function mostrarAtributos() {
     const lista = encontrar("listaAtributos");
@@ -199,20 +294,33 @@ function mostrarAtributos() {
         const linha = document.createElement("div");
         linha.className = "linha-atributo";
 
+        const opcoesLado = LADOS_ATRIBUTO.map(function (lado) {
+            const marcado = lado === atributo.lado ? " selected" : "";
+            return '<option value="' + lado + '"' + marcado + ">d" + lado + "</option>";
+        }).join("");
+
+        const nomeSeguro = protegerTexto(atributo.nome);
+
         linha.innerHTML = `
-            <span class="nome-atributo">${protegerTexto(atributo.nome)}</span>
+            <span class="nome-atributo">${nomeSeguro}</span>
             <label class="celula-atributo">
                 <small>FINO</small>
-                <input class="valor-atributo" type="number"
+                <input class="valor-atributo" type="number" step="1"
                        data-indice="${indice}" data-tipo="fino"
                        value="${atributo.fino}">
             </label>
-            <label class="celula-atributo">
+            <div class="celula-atributo">
                 <small>BRUTO</small>
-                <input class="valor-atributo" type="number"
-                       data-indice="${indice}" data-tipo="bruto"
-                       value="${atributo.bruto}">
-            </label>
+                <div class="bruto-duplo">
+                    <input class="valor-atributo" type="number" min="0" max="20" step="1"
+                           data-indice="${indice}" data-tipo="dados"
+                           value="${atributo.dados}"
+                           aria-label="Quantidade de dados de ${nomeSeguro}">
+                    <select class="valor-atributo"
+                            data-indice="${indice}" data-tipo="lado"
+                            aria-label="Tamanho do dado de ${nomeSeguro}">${opcoesLado}</select>
+                </div>
+            </div>
         `;
 
         lista.appendChild(linha);
@@ -221,31 +329,165 @@ function mostrarAtributos() {
     // Quando um valor muda, atualiza os dados da ficha.
     document.querySelectorAll(".valor-atributo").forEach(function (campo) {
         campo.addEventListener("change", function () {
-            const indice = Number(campo.dataset.indice);
+            const atributo = ficha.atributos[Number(campo.dataset.indice)];
             const tipo = campo.dataset.tipo;
-            const atributo = ficha.atributos[indice];
+            let valor = Math.trunc(Number(campo.value) || 0);
 
-            atributo[tipo] = Number(campo.value) || 0;
-            registrarHistorico(
-                atributo.nome + ": " + tipo + " alterado para " + campo.value + "."
-            );
+            if (tipo === "dados") {
+                valor = Math.max(0, Math.min(20, valor));
+            }
+            if (tipo === "lado" && !LADOS_ATRIBUTO.includes(valor)) {
+                valor = atributo.lado;
+            }
+
+            atributo[tipo] = valor;
+            campo.value = valor;
+
+            const descricao = tipo === "fino"
+                ? "fino alterado para " + comSinal(valor)
+                : "bruto alterado para " + textoBruto(atributo);
+
+            registrarHistorico(atributo.nome + ": " + descricao + ".");
         });
     });
 }
 
+/* ---------- PERÍCIAS ---------- */
+
+// Encontra um atributo da ficha pelo id.
+function buscarAtributo(id) {
+    return ficha.atributos.find(function (atributo) {
+        return atributo.id === id;
+    });
+}
+
+// Sorteia um número de 1 até o número de lados do dado.
+function sortearDado(lados) {
+    return Math.floor(Math.random() * lados) + 1;
+}
+
+// Mostra a lista de perícias na tela.
+function mostrarPericias() {
+    const lista = encontrar("listaPericias");
+    lista.innerHTML = "";
+
+    ficha.pericias.forEach(function (pericia) {
+        const atributo = buscarAtributo(pericia.atributo);
+        const nomeAtributo = atributo ? atributo.nome : "?";
+
+        const linha = document.createElement("div");
+        linha.className = "linha-pericia";
+        linha.innerHTML = `
+            <span class="nome-pericia">
+                ${protegerTexto(pericia.nome)}
+                <small>(${protegerTexto(nomeAtributo)})</small>
+            </span>
+            <button class="botao-dado" type="button"
+                    data-dado-pericia="${pericia.id}"
+                    title="Clique para mudar o dado da perícia">1d${pericia.dado}</button>
+            <button class="botao botao-principal botao-rolar" type="button"
+                    data-rolar-pericia="${pericia.id}">Rolar</button>
+        `;
+        lista.appendChild(linha);
+    });
+
+    // Clicar no dado passa para o próximo tamanho: d4 → d6 → d8 → d10 → d4.
+    document.querySelectorAll("[data-dado-pericia]").forEach(function (botao) {
+        botao.addEventListener("click", function () {
+            const pericia = buscarPericia(botao.dataset.dadoPericia);
+            const posicao = LADOS_PERICIA.indexOf(pericia.dado);
+            pericia.dado = LADOS_PERICIA[(posicao + 1) % LADOS_PERICIA.length];
+
+            mostrarPericias();
+            registrarHistorico(pericia.nome + ": dado alterado para 1d" + pericia.dado + ".");
+        });
+    });
+
+    document.querySelectorAll("[data-rolar-pericia]").forEach(function (botao) {
+        botao.addEventListener("click", function () {
+            rolarPericia(botao.dataset.rolarPericia);
+        });
+    });
+}
+
+// Encontra uma perícia da ficha pelo id.
+function buscarPericia(id) {
+    return ficha.pericias.find(function (pericia) {
+        return pericia.id === id;
+    });
+}
+
+// Rola uma perícia:
+//   1. rola os dados do bruto do atributo e pega o MAIOR resultado
+//   2. soma o fino do atributo
+//   3. soma o dado da perícia
+function rolarPericia(id) {
+    const pericia = buscarPericia(id);
+    const atributo = buscarAtributo(pericia.atributo);
+
+    if (!atributo) {
+        alert("O atributo desta perícia não existe. Confira o campo \"atributo\" no script.js.");
+        return;
+    }
+
+    const dadosDoAtributo = [];
+    for (let i = 0; i < atributo.dados; i++) {
+        dadosDoAtributo.push(sortearDado(atributo.lado));
+    }
+
+    const maior = dadosDoAtributo.length > 0 ? Math.max.apply(null, dadosDoAtributo) : 0;
+    const dadoDaPericia = sortearDado(pericia.dado);
+    const total = maior + atributo.fino + dadoDaPericia;
+
+    mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, maior, dadoDaPericia, total);
+
+    const textoDados = dadosDoAtributo.length > 0 ? dadosDoAtributo.join(", ") : "sem dados";
+    registrarHistorico(
+        pericia.nome + ": " + textoDados + " → " + maior + " " +
+        comSinal(atributo.fino) + " +" + dadoDaPericia + " = " + total + "."
+    );
+}
+
+// Mostra na tela a conta completa da última rolagem.
+function mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, maior, dadoDaPericia, total) {
+    const caixa = encontrar("resultadoRolagem");
+    const nomeAtributo = protegerTexto(atributo.nome);
+
+    // O primeiro dado com o maior valor aparece destacado.
+    const posicaoMaior = dadosDoAtributo.indexOf(maior);
+    const textoDados = dadosDoAtributo.length > 0
+        ? dadosDoAtributo.map(function (valor, posicao) {
+              return posicao === posicaoMaior ? "<b>" + valor + "</b>" : valor;
+          }).join(", ")
+        : "sem dados";
+
+    caixa.hidden = false;
+    caixa.innerHTML = `
+        <div class="resultado-titulo">
+            ${protegerTexto(pericia.nome)} <small>(${nomeAtributo})</small>
+        </div>
+        <div class="resultado-linhas">
+            <div><span>Dados de ${nomeAtributo} (${textoBruto(atributo)})</span><strong>${textoDados}</strong></div>
+            <div><span>Maior resultado</span><strong>${maior}</strong></div>
+            <div><span>${nomeAtributo} Fino</span><strong>${comSinal(atributo.fino)}</strong></div>
+            <div><span>${protegerTexto(pericia.nome)} (1d${pericia.dado})</span><strong>${comSinal(dadoDaPericia)}</strong></div>
+        </div>
+        <div class="resultado-final">
+            <span>RESULTADO FINAL</span>
+            <strong>${total}</strong>
+        </div>
+    `;
+}
+
 /* ---------- RECURSOS (Vida, Esforço, Mana...) ---------- */
 
-// Encontra um recurso da ficha pelo id.
-// Sempre buscamos na ficha atual, porque ao restaurar a ficha
-// os objetos são recriados.
+
 function buscarRecurso(id) {
     return ficha.recursos.find(function (recurso) {
         return recurso.id === id;
     });
 }
 
-// Cria na tela um cartão para cada recurso da lista.
-// Isso acontece uma vez só, quando a página abre.
 function construirRecursos() {
     const area = encontrar("listaRecursos");
     area.innerHTML = "";
@@ -500,8 +742,6 @@ function mostrarHabilidades() {
     });
 }
 
-
-
 // Mostra as condições ativas.
 function mostrarCondicoes() {
     const lista = encontrar("listaCondicoes");
@@ -574,6 +814,8 @@ function mostrarFicha() {
         ficha.nome || "O desconhecido";
 
     mostrarAtributos();
+    mostrarPericias();
+    encontrar("resultadoRolagem").hidden = true;
     mostrarRecursos();
     mostrarInventario();
     mostrarHabilidades();
@@ -645,8 +887,6 @@ encontrar("formularioHabilidade").addEventListener("submit", function (evento) {
     mostrarHabilidades();
     registrarHistorico("Habilidade registrada: " + nome + ".");
 });
-
-
 
 // Adiciona uma condição.
 encontrar("formularioCondicao").addEventListener("submit", function (evento) {

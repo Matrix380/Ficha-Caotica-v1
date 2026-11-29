@@ -1,8 +1,4 @@
-/* =====================================================
-   SISTEMA CAÓTICO
-   Estilos visuais. Você pode alterar cores, tamanhos,
-   espaços e fontes neste arquivo.
-   ===================================================== */
+
 
 :root {
     --fundo: #09070d;
@@ -103,7 +99,9 @@ textarea.campo { resize: vertical; }
 
 /* Atributos */
 .lista-atributos { display: grid; gap: 9px; }
-.linha-atributo { display: grid; grid-template-columns: 1fr 72px 72px; gap: 7px; align-items: center; }
+.linha-atributo { display: grid; grid-template-columns: 1fr 56px 112px; gap: 7px; align-items: center; }
+.bruto-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+select.valor-atributo { padding: 8px 0; cursor: pointer; }
 .nome-atributo { font: 13px Georgia, serif; }
 .celula-atributo small { display: block; margin-bottom: 4px; text-align: center; color: var(--texto-suave); font-size: 8px; letter-spacing: 1px; }
 .valor-atributo { width: 100%; padding: 8px 4px; color: var(--texto); text-align: center; background: var(--cartao-escuro); border: 1px solid #33283c; border-radius: 5px; }
@@ -162,6 +160,27 @@ textarea.campo { resize: vertical; }
 .rodape { padding-top: 25px; color: #655a6c; text-align: center; font-size: 8px; letter-spacing: 2px; }
 .rodape span { padding: 0 7px; color: var(--roxo); }
 
+/* Perícias e resultado da rolagem */
+.cartao-pericias { grid-column: 1 / -1; }
+.lista-pericias { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 7px 14px; }
+.linha-pericia { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--cartao-escuro); border: 1px solid #2a2231; border-radius: 6px; }
+.nome-pericia { flex: 1; min-width: 0; font: 13px Georgia, serif; }
+.nome-pericia small { color: var(--texto-suave); font: 10px Arial, sans-serif; }
+.botao-dado { min-width: 48px; padding: 6px 8px; color: var(--roxo); background: #1b1622; border: 1px solid var(--borda); border-radius: 6px; font: bold 12px Georgia, serif; cursor: pointer; }
+.botao-dado:hover { border-color: var(--roxo); }
+.botao-rolar { padding: 6px 10px; }
+.resultado-rolagem { margin-bottom: 14px; padding: 14px; border: 1px solid var(--roxo-escuro); border-radius: 9px; background: var(--cartao-escuro); }
+.resultado-rolagem[hidden] { display: none; }
+.resultado-titulo { margin-bottom: 10px; font: 16px Georgia, serif; }
+.resultado-titulo small { color: var(--texto-suave); font: 11px Arial, sans-serif; }
+.resultado-linhas { display: grid; gap: 5px; }
+.resultado-linhas div { display: flex; justify-content: space-between; gap: 12px; color: var(--texto-suave); font-size: 12px; }
+.resultado-linhas strong { color: var(--texto); }
+.resultado-linhas b { color: var(--roxo); }
+.resultado-final { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borda); }
+.resultado-final span { color: var(--texto-suave); font-size: 9px; font-weight: bold; letter-spacing: 1.7px; }
+.resultado-final strong { color: var(--roxo); font: 34px Georgia, serif; }
+
 /* Janela de gasto e recuperação de recursos */
 .fundo-janela { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 20px; background: #050308c9; }
 .fundo-janela.aberta { display: flex; }
@@ -173,6 +192,8 @@ textarea.campo { resize: vertical; }
     .pagina { grid-template-columns: 260px minmax(0, 1fr); gap: 14px; }
     .grade-conteudo { grid-template-columns: 1fr; }
     .cartao-anotacoes { grid-column: auto; }
+    .linha-atributo { grid-template-columns: 56px 1fr; }
+    .nome-atributo { grid-column: 1 / -1; }
 }
 @media (max-width: 650px) {
     .cabecalho { padding: 10px 15px; }
@@ -186,6 +207,7 @@ textarea.campo { resize: vertical; }
     .frase-lateral { display: none; }
     .grade-conteudo { grid-template-columns: 1fr; }
     .cartao { padding: 15px; }
-    .linha-atributo { grid-template-columns: 1fr 65px 65px; }
+    .linha-atributo { grid-template-columns: 1fr 56px 112px; }
+    .nome-atributo { grid-column: auto; }
     .numeros-recurso strong { font-size: 25px; }
 }

@@ -108,13 +108,15 @@ textarea.campo { resize: vertical; }
 .celula-atributo small { display: block; margin-bottom: 4px; text-align: center; color: var(--texto-suave); font-size: 8px; letter-spacing: 1px; }
 .valor-atributo { width: 100%; padding: 8px 4px; color: var(--texto); text-align: center; background: var(--cartao-escuro); border: 1px solid #33283c; border-radius: 5px; }
 
-/* Pontos de vida */
-.numeros-vida { display: flex; justify-content: space-between; align-items: end; }
-.numeros-vida .rotulo { margin: 0 0 5px; }
-.numeros-vida strong { display: block; font: 29px Georgia, serif; }
-.barra-vida { height: 7px; margin: 13px 0; overflow: hidden; border-radius: 9px; background: #33232d; }
-#preenchimentoVida { width: 100%; height: 100%; background: linear-gradient(90deg, #8c4caa, #c17bcf); transition: width .25s; }
-.botoes-vida { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+/* Recursos: vida, esforço, mana (todos usam o mesmo estilo) */
+/* "contents" faz os cartões se comportarem como filhos diretos da barra lateral */
+.lista-recursos { display: contents; }
+.numeros-recurso { display: flex; justify-content: space-between; align-items: end; }
+.numeros-recurso .rotulo { margin: 0 0 5px; }
+.numeros-recurso strong { display: block; font: 29px Georgia, serif; }
+.barra-recurso { height: 7px; margin: 13px 0; overflow: hidden; border-radius: 9px; background: #33232d; }
+.recurso-preenchimento { width: 100%; height: 100%; background: linear-gradient(90deg, #8c4caa, #c17bcf); transition: width .25s; }
+.botoes-recurso { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 
 /* Botões */
 .botao { padding: 10px 13px; color: var(--texto); background: #1b1622; border: 1px solid var(--borda); border-radius: 7px; font-size: 11px; font-weight: bold; cursor: pointer; }
@@ -160,7 +162,7 @@ textarea.campo { resize: vertical; }
 .rodape { padding-top: 25px; color: #655a6c; text-align: center; font-size: 8px; letter-spacing: 2px; }
 .rodape span { padding: 0 7px; color: var(--roxo); }
 
-/* Janela de dano e cura */
+/* Janela de gasto e recuperação de recursos */
 .fundo-janela { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 20px; background: #050308c9; }
 .fundo-janela.aberta { display: flex; }
 .janela { position: relative; width: min(360px, 100%); }
@@ -185,5 +187,5 @@ textarea.campo { resize: vertical; }
     .grade-conteudo { grid-template-columns: 1fr; }
     .cartao { padding: 15px; }
     .linha-atributo { grid-template-columns: 1fr 65px 65px; }
-    .numeros-vida strong { font-size: 25px; }
+    .numeros-recurso strong { font-size: 25px; }
 }

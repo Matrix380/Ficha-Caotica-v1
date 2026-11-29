@@ -23,7 +23,7 @@
     </header>
 
     <main class="pagina">
-        <!-- Coluna da esquerda: personagem, atributos e vida -->
+        <!-- Coluna da esquerda: personagem, atributos e recursos -->
         <aside class="barra-lateral">
             <section class="cartao cartao-identidade">
                 <p class="titulo-pequeno">REGISTRO DO AVENTUREIRO</p>
@@ -41,7 +41,7 @@
                     <div>
                         <label class="rotulo" for="nivelPersonagem">Nível</label>
                         <input class="campo" id="nivelPersonagem" type="number"
-                               min="1" max="99" value="1">
+                               min="1" max="99" value="5">
                     </div>
                 </div>
 
@@ -64,46 +64,8 @@
                 <p class="ajuda">Fino e Bruto são valores independentes. Ajuste conforme as regras da sua mesa.</p>
             </section>
 
-            <section class="cartao">
-                <div class="titulo-cartao">
-                    <div>
-                        <p class="titulo-pequeno">ESTADO VITAL</p>
-                        <h2>Pontos de vida</h2>
-                    </div>
-                    <span class="simbolo">✦</span>
-                </div>
-
-                <div class="numeros-vida">
-                    <div>
-                        <span class="rotulo">PV ATUAL</span>
-                        <strong id="vidaAtualTexto">91</strong>
-                    </div>
-                    <div>
-                        <span class="rotulo">PV MÁXIMO</span>
-                        <strong id="vidaMaximaTexto">91</strong>
-                    </div>
-                </div>
-
-                <div class="barra-vida">
-                    <div id="preenchimentoVida"></div>
-                </div>
-
-                <div class="campos-lado-a-lado">
-                    <div>
-                        <label class="rotulo" for="vidaAtual">Vida atual</label>
-                        <input class="campo" id="vidaAtual" type="number" min="0" value="91">
-                    </div>
-                    <div>
-                        <label class="rotulo" for="vidaMaxima">Vida máxima</label>
-                        <input class="campo" id="vidaMaxima" type="number" min="1" value="91">
-                    </div>
-                </div>
-
-                <div class="botoes-vida">
-                    <button class="botao botao-dano" id="botaoDano" type="button">− Receber dano</button>
-                    <button class="botao botao-cura" id="botaoCura" type="button">＋ Recuperar vida</button>
-                </div>
-            </section>
+            <!-- Vida, Esforço e Mana são criados pelo script.js a partir da lista "recursos" -->
+            <div class="lista-recursos" id="listaRecursos"></div>
 
             <p class="frase-lateral">O MUNDO NÃO É JUSTO.<br><span>CONSEQUENCIAS SÃO INEVITÁVEIS.</span></p>
         </aside>
@@ -158,6 +120,9 @@
                     <div class="lista-registros" id="listaHabilidades">Nenhuma habilidade registrada.</div>
                 </section>
 
+
+
+
                 <section class="cartao">
                     <div class="titulo-cartao">
                         <div>
@@ -207,14 +172,14 @@
         </section>
     </main>
 
-    <!-- Janela usada para informar dano ou cura -->
-    <div class="fundo-janela" id="janelaVida">
-        <form class="janela cartao" id="formularioVida">
-            <button class="fechar-janela" id="botaoFecharJanela" type="button">×</button>
-            <p class="titulo-pequeno">ALTERAÇÃO VITAL</p>
+    <!-- Janela usada para gastar ou recuperar Vida, Esforço, Mana... -->
+    <div class="fundo-janela" id="janelaRecurso">
+        <form class="janela cartao" id="formularioRecurso">
+            <button class="fechar-janela" id="botaoFecharJanela" type="button" aria-label="Fechar">×</button>
+            <p class="titulo-pequeno" id="subtituloJanela">PONTOS DE VIDA</p>
             <h2 id="tituloJanela">Receber dano</h2>
-            <label class="rotulo" for="quantidadeVida">Quantidade</label>
-            <input class="campo" id="quantidadeVida" type="number" min="1" value="1" required>
+            <label class="rotulo" for="quantidadeRecurso">Quantidade</label>
+            <input class="campo" id="quantidadeRecurso" type="number" min="1" value="1" required>
             <button class="botao botao-principal botao-largo" type="submit">Confirmar</button>
         </form>
     </div>

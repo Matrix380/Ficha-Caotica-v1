@@ -5,33 +5,125 @@
    Não usa IA, servidor ou bibliotecas externas.
    ========================================================== */
 
-// $ é uma função curta para encontrar um elemento pelo ID.
+// Encontra um elemento da página pelo ID.
 // Exemplo: encontrar("nomePersonagem") encontra aquele campo no HTML.
 function encontrar(id) {
     return document.getElementById(id);
 }
 
-// Dados iniciais da ficha. Altere estes valores se quiser
-// começar todas as fichas com outros atributos ou pontos de vida.
+// Cria uma cópia independente de um objeto.
+function copiarDados(dados) {
+    return JSON.parse(JSON.stringify(dados));
+}
+
+// Dados iniciais da ficha. 
+// RECURSOS: Vida, Esforço e Mana 
+// Para criar um recurso novo (Sanidade, Fé, Munição...),
+// copie um bloco da lista "recursos" e troque os dados.
+//   id         : nome interno, sem espaços e sem acentos (único)
+//   nome       : título do cartão
+//   subtitulo  : texto pequeno acima do título
+//   sigla      : aparece em "PV ATUAL", no histórico etc.
+//   simbolo    : símbolo no canto do cartão
+//   atual/maximo : valores iniciais
+//   cor        : as duas cores do degradê da barra
+//   alertaBaixo: true deixa a barra vermelha quando está em 25% ou menos
+//   rotuloDano / rotuloCura : textos dos botões e da janela
+//   acaoDano / acaoCura     : textos do histórico
 const fichaInicial = {
     nome: "",
     classe: "",
-    nivel: 1,
+    nivel: 5,
     conceito: "",
     atributos: [
-        { nome: "Corpo", fino: 4, bruto: 13 },
-        { nome: "Alma", fino: 1, bruto: 3 },
-        { nome: "Consciência", fino: 0, bruto: 4 },
-        { nome: "Fala", fino: 0, bruto: 6 }
+        { nome: "Corpo", bruto: 4, fino: 13 },
+        { nome: "Alma", bruto: 1, fino: 3 },
+        { nome: "Consciência", bruto: 0, fino: 4 },
+        { nome: "Fala", bruto: 0, fino: 6 },
+        { nome: "Defesa", bruto: 0, fino: 6 }
+            ],
+
+    recursos: [
+        {
+            id: "vida",
+            nome: "Pontos de vida",
+            subtitulo: "ESTADO VITAL",
+            sigla: "PV",
+            simbolo: "✦",
+            atual: 91,
+            maximo: 91,
+            cor: ["#3d0303", "#da5d5d"],
+            alertaBaixo: true,
+            rotuloDano: "Receber dano",
+            rotuloCura: "Recuperar vida",
+            acaoDano: "Dano recebido",
+            acaoCura: "Vida recuperada"
+        },
+        {
+            id: "esforco",
+            nome: "Pontos de esforço",
+            subtitulo: "FÔLEGO",
+            sigla: "PE",
+            simbolo: "◈",
+            atual: 61,
+            maximo: 61,
+            cor: ["#a8782f", "#e0b45c"],
+            alertaBaixo: true,
+            rotuloDano: "Usar esforço",
+            rotuloCura: "Recuperar esforço",
+            acaoDano: "Esforço usado",
+            acaoCura: "Esforço recuperado"
+        },
+        {
+            id: "mana",
+            nome: "Mana",
+            subtitulo: "RESERVA MÍSTICA",
+            sigla: "PM",
+            simbolo: "✺",
+            atual: 16,
+            maximo: 16,
+            cor: ["#3f6fb5", "#7fb0ec"],
+            alertaBaixo: false,
+            rotuloDano: "Gastar mana",
+            rotuloCura: "Recuperar mana",
+            acaoDano: "Mana gasta",
+            acaoCura: "Mana recuperada"
+        }
     ],
-    vidaAtual: 91,
-    vidaMaxima: 91,
     inventario: [],
     habilidades: [],
     condicoes: [],
     anotacoes: "",
     historico: []
 };
+
+// Junta os recursos salvos com a lista atual de recursos.
+// - Só os valores atual/máximo vêm da ficha salva; nomes e textos vêm
+//   sempre deste arquivo, então editar o código funciona na hora.
+// - Recursos novos no código aparecem em fichas já salvas.
+// - Fichas antigas (que guardavam vidaAtual/vidaMaxima) são convertidas.
+function mesclarRecursos(dadosSalvos) {
+    const recursos = copiarDados(fichaInicial.recursos);
+    const salvos = Array.isArray(dadosSalvos.recursos) ? dadosSalvos.recursos : [];
+
+    recursos.forEach(function (recurso) {
+        const salvo = salvos.find(function (item) {
+            return item.id === recurso.id;
+        });
+
+        if (salvo) {
+            recurso.atual = Number(salvo.atual) || 0;
+            recurso.maximo = Math.max(1, Number(salvo.maximo) || 1);
+        } else if (recurso.id === "vida" && dadosSalvos.vidaAtual !== undefined) {
+            recurso.atual = Number(dadosSalvos.vidaAtual) || 0;
+            recurso.maximo = Math.max(1, Number(dadosSalvos.vidaMaxima) || 1);
+        }
+
+        recurso.atual = Math.min(recurso.atual, recurso.maximo);
+    });
+
+    return recursos;
+}
 
 // Recupera a ficha salva no navegador.
 // Se ainda não existir uma ficha salva, usa os dados iniciais.
@@ -40,20 +132,26 @@ function carregarFicha() {
 
     if (fichaSalva) {
         try {
-            return Object.assign(
-                JSON.parse(JSON.stringify(fichaInicial)),
-                JSON.parse(fichaSalva)
-            );
+            const dadosSalvos = JSON.parse(fichaSalva);
+            const fichaCarregada = Object.assign(copiarDados(fichaInicial), dadosSalvos);
+
+            fichaCarregada.recursos = mesclarRecursos(dadosSalvos);
+            delete fichaCarregada.vidaAtual;
+            delete fichaCarregada.vidaMaxima;
+
+            return fichaCarregada;
         } catch (erro) {
-            return JSON.parse(JSON.stringify(fichaInicial));
+            return copiarDados(fichaInicial);
         }
     }
 
-    return JSON.parse(JSON.stringify(fichaInicial));
+    return copiarDados(fichaInicial);
 }
 
 let ficha = carregarFicha();
-let tipoAlteracaoVida = "dano";
+
+// Guarda qual recurso e qual tipo de alteração a janela está fazendo.
+let alteracaoAtual = { idRecurso: "vida", tipo: "dano" };
 
 // Salva os dados no próprio navegador. Não envia nada para a internet.
 function salvarFicha() {
@@ -135,26 +233,193 @@ function mostrarAtributos() {
     });
 }
 
-// Atualiza os números e a barra de vida.
-function mostrarVida() {
-    encontrar("vidaAtual").value = ficha.vidaAtual;
-    encontrar("vidaMaxima").value = ficha.vidaMaxima;
-    encontrar("vidaAtualTexto").textContent = ficha.vidaAtual;
-    encontrar("vidaMaximaTexto").textContent = ficha.vidaMaxima;
+/* ---------- RECURSOS (Vida, Esforço, Mana...) ---------- */
 
-    let porcentagem = (ficha.vidaAtual / ficha.vidaMaxima) * 100;
+// Encontra um recurso da ficha pelo id.
+// Sempre buscamos na ficha atual, porque ao restaurar a ficha
+// os objetos são recriados.
+function buscarRecurso(id) {
+    return ficha.recursos.find(function (recurso) {
+        return recurso.id === id;
+    });
+}
+
+// Cria na tela um cartão para cada recurso da lista.
+// Isso acontece uma vez só, quando a página abre.
+function construirRecursos() {
+    const area = encontrar("listaRecursos");
+    area.innerHTML = "";
+
+    ficha.recursos.forEach(function (recurso) {
+        const cartao = document.createElement("section");
+        cartao.className = "cartao";
+        cartao.dataset.recurso = recurso.id;
+
+        cartao.innerHTML = `
+            <div class="titulo-cartao">
+                <div>
+                    <p class="titulo-pequeno">${protegerTexto(recurso.subtitulo)}</p>
+                    <h2>${protegerTexto(recurso.nome)}</h2>
+                </div>
+                <span class="simbolo">${protegerTexto(recurso.simbolo)}</span>
+            </div>
+
+            <div class="numeros-recurso">
+                <div>
+                    <span class="rotulo">${protegerTexto(recurso.sigla)} ATUAL</span>
+                    <strong class="recurso-atual-texto"></strong>
+                </div>
+                <div>
+                    <span class="rotulo">${protegerTexto(recurso.sigla)} MÁXIMO</span>
+                    <strong class="recurso-maximo-texto"></strong>
+                </div>
+            </div>
+
+            <div class="barra-recurso">
+                <div class="recurso-preenchimento"></div>
+            </div>
+
+            <div class="campos-lado-a-lado">
+                <div>
+                    <label class="rotulo" for="${recurso.id}Atual">Atual</label>
+                    <input class="campo recurso-campo-atual" id="${recurso.id}Atual"
+                           type="number" min="0">
+                </div>
+                <div>
+                    <label class="rotulo" for="${recurso.id}Maximo">Máximo</label>
+                    <input class="campo recurso-campo-maximo" id="${recurso.id}Maximo"
+                           type="number" min="1">
+                </div>
+            </div>
+
+            <div class="botoes-recurso">
+                <button class="botao botao-dano recurso-botao-dano" type="button">
+                    − ${protegerTexto(recurso.rotuloDano)}
+                </button>
+                <button class="botao botao-cura recurso-botao-cura" type="button">
+                    ＋ ${protegerTexto(recurso.rotuloCura)}
+                </button>
+            </div>
+        `;
+
+        area.appendChild(cartao);
+
+        // Edição direta do valor atual.
+        cartao.querySelector(".recurso-campo-atual").addEventListener("change", function () {
+            const alvo = buscarRecurso(recurso.id);
+            alvo.atual = Math.min(alvo.maximo, Math.max(0, Number(this.value) || 0));
+            mostrarRecurso(alvo);
+            registrarHistorico(
+                alvo.nome + " ajustado para " + alvo.atual + " " + alvo.sigla + "."
+            );
+        });
+
+        // Edição direta do valor máximo.
+        cartao.querySelector(".recurso-campo-maximo").addEventListener("change", function () {
+            const alvo = buscarRecurso(recurso.id);
+            alvo.maximo = Math.max(1, Number(this.value) || 1);
+            alvo.atual = Math.min(alvo.atual, alvo.maximo);
+            mostrarRecurso(alvo);
+            registrarHistorico(
+                alvo.nome + " máximo ajustado para " + alvo.maximo + " " + alvo.sigla + "."
+            );
+        });
+
+        // Botões que abrem a janela de dano/cura deste recurso.
+        cartao.querySelector(".recurso-botao-dano").addEventListener("click", function () {
+            abrirJanelaRecurso(recurso.id, "dano");
+        });
+
+        cartao.querySelector(".recurso-botao-cura").addEventListener("click", function () {
+            abrirJanelaRecurso(recurso.id, "cura");
+        });
+    });
+}
+
+// Atualiza os números e a barra de um recurso.
+function mostrarRecurso(recurso) {
+    const cartao = document.querySelector('[data-recurso="' + recurso.id + '"]');
+    if (!cartao) return;
+
+    cartao.querySelector(".recurso-campo-atual").value = recurso.atual;
+    cartao.querySelector(".recurso-campo-maximo").value = recurso.maximo;
+    cartao.querySelector(".recurso-atual-texto").textContent = recurso.atual;
+    cartao.querySelector(".recurso-maximo-texto").textContent = recurso.maximo;
+
+    let porcentagem = (recurso.atual / recurso.maximo) * 100;
     porcentagem = Math.max(0, Math.min(100, porcentagem));
 
-    encontrar("preenchimentoVida").style.width = porcentagem + "%";
+    const preenchimento = cartao.querySelector(".recurso-preenchimento");
+    preenchimento.style.width = porcentagem + "%";
 
-    if (porcentagem <= 25) {
-        encontrar("preenchimentoVida").style.background =
-            "linear-gradient(90deg, #9e344b, #e07886)";
+    if (recurso.alertaBaixo && porcentagem <= 25) {
+        preenchimento.style.background = "linear-gradient(90deg, #9e344b, #e07886)";
     } else {
-        encontrar("preenchimentoVida").style.background =
-            "linear-gradient(90deg, #8c4caa, #c17bcf)";
+        preenchimento.style.background =
+            "linear-gradient(90deg, " + recurso.cor[0] + ", " + recurso.cor[1] + ")";
     }
 }
+
+// Atualiza todos os recursos de uma vez.
+function mostrarRecursos() {
+    ficha.recursos.forEach(mostrarRecurso);
+}
+
+// Abre a janela para gastar ou recuperar um recurso.
+function abrirJanelaRecurso(idRecurso, tipo) {
+    const recurso = buscarRecurso(idRecurso);
+    alteracaoAtual = { idRecurso: idRecurso, tipo: tipo };
+
+    encontrar("subtituloJanela").textContent = recurso.nome.toUpperCase();
+    encontrar("tituloJanela").textContent =
+        tipo === "dano" ? recurso.rotuloDano : recurso.rotuloCura;
+
+    encontrar("janelaRecurso").classList.add("aberta");
+    encontrar("quantidadeRecurso").value = 1;
+    encontrar("quantidadeRecurso").focus();
+}
+
+function fecharJanelaRecurso() {
+    encontrar("janelaRecurso").classList.remove("aberta");
+}
+
+encontrar("botaoFecharJanela").addEventListener("click", fecharJanelaRecurso);
+
+// Faz o cálculo de dano ou cura quando o formulário é enviado.
+encontrar("formularioRecurso").addEventListener("submit", function (evento) {
+    evento.preventDefault();
+
+    const recurso = buscarRecurso(alteracaoAtual.idRecurso);
+    const quantidade = Math.max(1, Number(encontrar("quantidadeRecurso").value) || 1);
+    const antes = recurso.atual;
+
+    if (alteracaoAtual.tipo === "dano") {
+        recurso.atual = Math.max(0, recurso.atual - quantidade);
+    } else {
+        recurso.atual = Math.min(recurso.maximo, recurso.atual + quantidade);
+    }
+
+    mostrarRecurso(recurso);
+
+    const diferenca = Math.abs(recurso.atual - antes);
+    const acao = alteracaoAtual.tipo === "dano" ? recurso.acaoDano : recurso.acaoCura;
+
+    registrarHistorico(
+        acao + ": " + diferenca + " " + recurso.sigla +
+        " (" + antes + " → " + recurso.atual + ")."
+    );
+
+    fecharJanelaRecurso();
+});
+
+// Fecha a janela se o usuário clicar fora dela.
+encontrar("janelaRecurso").addEventListener("click", function (evento) {
+    if (evento.target === encontrar("janelaRecurso")) {
+        fecharJanelaRecurso();
+    }
+});
+
+/* ---------- INVENTÁRIO, HABILIDADES, CONDIÇÕES, HISTÓRICO ---------- */
 
 // Mostra os itens do inventário.
 function mostrarInventario() {
@@ -235,6 +500,8 @@ function mostrarHabilidades() {
     });
 }
 
+
+
 // Mostra as condições ativas.
 function mostrarCondicoes() {
     const lista = encontrar("listaCondicoes");
@@ -307,7 +574,7 @@ function mostrarFicha() {
         ficha.nome || "O desconhecido";
 
     mostrarAtributos();
-    mostrarVida();
+    mostrarRecursos();
     mostrarInventario();
     mostrarHabilidades();
     mostrarCondicoes();
@@ -341,74 +608,6 @@ encontrar("conceitoPersonagem").addEventListener("input", function () {
 encontrar("anotacoes").addEventListener("input", function () {
     ficha.anotacoes = this.value;
     salvarFicha();
-});
-
-// Permite editar os pontos de vida diretamente nos campos.
-encontrar("vidaAtual").addEventListener("change", function () {
-    ficha.vidaAtual = Math.max(0, Number(this.value) || 0);
-    mostrarVida();
-    registrarHistorico("Vida atual ajustada para " + ficha.vidaAtual + " PV.");
-});
-
-encontrar("vidaMaxima").addEventListener("change", function () {
-    ficha.vidaMaxima = Math.max(1, Number(this.value) || 1);
-    ficha.vidaAtual = Math.min(ficha.vidaAtual, ficha.vidaMaxima);
-    mostrarVida();
-    registrarHistorico("Vida máxima ajustada para " + ficha.vidaMaxima + " PV.");
-});
-
-// Abre a janela para aplicar dano ou recuperar vida.
-function abrirJanelaVida(tipo) {
-    tipoAlteracaoVida = tipo;
-
-    if (tipo === "dano") {
-        encontrar("tituloJanela").textContent = "Receber dano";
-    } else {
-        encontrar("tituloJanela").textContent = "Recuperar vida";
-    }
-
-    encontrar("janelaVida").classList.add("aberta");
-    encontrar("quantidadeVida").value = 1;
-    encontrar("quantidadeVida").focus();
-}
-
-function fecharJanelaVida() {
-    encontrar("janelaVida").classList.remove("aberta");
-}
-
-encontrar("botaoDano").addEventListener("click", function () {
-    abrirJanelaVida("dano");
-});
-
-encontrar("botaoCura").addEventListener("click", function () {
-    abrirJanelaVida("cura");
-});
-
-encontrar("botaoFecharJanela").addEventListener("click", fecharJanelaVida);
-
-// Faz o cálculo de dano ou cura quando o formulário é enviado.
-encontrar("formularioVida").addEventListener("submit", function (evento) {
-    evento.preventDefault();
-
-    const quantidade = Math.max(1, Number(encontrar("quantidadeVida").value) || 1);
-    const vidaAntes = ficha.vidaAtual;
-
-    if (tipoAlteracaoVida === "dano") {
-        ficha.vidaAtual = Math.max(0, ficha.vidaAtual - quantidade);
-    } else {
-        ficha.vidaAtual = Math.min(ficha.vidaMaxima, ficha.vidaAtual + quantidade);
-    }
-
-    mostrarVida();
-
-    const diferenca = Math.abs(ficha.vidaAtual - vidaAntes);
-    const acao = tipoAlteracaoVida === "dano" ? "Dano recebido" : "Vida recuperada";
-
-    registrarHistorico(
-        acao + ": " + diferenca + " PV (" + vidaAntes + " → " + ficha.vidaAtual + ")."
-    );
-
-    fecharJanelaVida();
 });
 
 // Adiciona um item ao inventário.
@@ -447,6 +646,8 @@ encontrar("formularioHabilidade").addEventListener("submit", function (evento) {
     registrarHistorico("Habilidade registrada: " + nome + ".");
 });
 
+
+
 // Adiciona uma condição.
 encontrar("formularioCondicao").addEventListener("submit", function (evento) {
     evento.preventDefault();
@@ -478,19 +679,13 @@ encontrar("botaoRestaurar").addEventListener("click", function () {
     );
 
     if (confirmou) {
-        ficha = JSON.parse(JSON.stringify(fichaInicial));
+        ficha = copiarDados(fichaInicial);
         mostrarFicha();
         salvarFicha();
     }
 });
 
-// Fecha a janela se o usuário clicar fora dela.
-encontrar("janelaVida").addEventListener("click", function (evento) {
-    if (evento.target === encontrar("janelaVida")) {
-        fecharJanelaVida();
-    }
-});
-
-// Inicia o site mostrando os dados que foram carregados.
+// Inicia o site: monta os cartões de recursos e mostra os dados carregados.
+construirRecursos();
 mostrarFicha();
 salvarFicha();

@@ -1,5 +1,2 @@
-Falta 
-Rolagem de dados
-armadura
-Armas
-Perícias e seus dados 
+Falta:
+armadura(Fazer igual nivel)

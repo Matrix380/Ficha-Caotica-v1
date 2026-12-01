@@ -819,6 +819,7 @@ function mostrarFicha() {
     encontrar("nomePersonagem").value = ficha.nome;
     encontrar("classePersonagem").value = ficha.classe;
     encontrar("nivelPersonagem").value = ficha.nivel;
+     encontrar("defesa").value = ficha.defesa;
     encontrar("conceitoPersonagem").value = ficha.conceito;
     encontrar("anotacoes").value = ficha.anotacoes;
 

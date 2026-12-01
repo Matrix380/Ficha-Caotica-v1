@@ -1,4 +1,3 @@
- 
 function encontrar(id) {
     return document.getElementById(id);
 }
@@ -8,33 +7,14 @@ function copiarDados(dados) {
     return JSON.parse(JSON.stringify(dados));
 }
 
-// Dados iniciais da ficha. Altere estes valores se quiser
-// começar todas as fichas com outros atributos ou recursos.
-//
-// RECURSOS: Vida, Esforço e Mana usam a mesma estrutura.
-// Para criar um recurso novo (Sanidade, Fé, Munição...),
-// copie um bloco da lista "recursos" e troque os dados.
-//   id         : nome interno, sem espaços e sem acentos (único)
-//   nome       : título do cartão
-//   subtitulo  : texto pequeno acima do título
-//   sigla      : aparece em "PV ATUAL", no histórico etc.
-//   simbolo    : símbolo no canto do cartão
-//   atual/maximo : valores iniciais
-//   cor        : as duas cores do degradê da barra
-//   alertaBaixo: true deixa a barra vermelha quando está em 25% ou menos
-//   rotuloDano / rotuloCura : textos dos botões e da janela
-//   acaoDano / acaoCura     : textos do histórico
+
 const fichaInicial = {
     nome: "",
     classe: "",
     nivel: 1,
+    defesa: 0,
     conceito: "",
-    // ATRIBUTOS: cada um tem
-    //   fino : bônus fixo somado ao resultado (ex.: +5)
-    //   dados: quantidade de dados do bruto (ex.: 3)
-    //   lado : tamanho desses dados (ex.: 8 para 3d8)
-    // Corpo bruto 3d8 e fino +5 vêm do seu exemplo; os outros valores
-    // são só de teste. Troque pelos valores do seu sistema.
+ 
     atributos: [
         { id: "corpo", nome: "Corpo", fino: 5, dados: 3, lado: 8 },
         { id: "alma", nome: "Alma", fino: 1, dados: 2, lado: 6 },
@@ -93,7 +73,7 @@ const fichaInicial = {
     //   nome     : como aparece na ficha
     //   atributo : id do atributo usado na rolagem (corpo, alma, consciencia, fala)
     //   dado     : tamanho do dado da perícia (4, 6, 8 ou 10)
-     pericias: [
+    pericias: [
         { id: "Luta", nome: "Luta", atributo: "corpo", dado: 4 },
         { id: "Fuga", nome: "Fuga", atributo: "corpo", dado: 4 },
         { id: "Resistencia", nome: "Resistência", atributo: "corpo", dado: 4 },
@@ -108,13 +88,13 @@ const fichaInicial = {
         { id: "Medicina", nome: "Medicina", atributo: "consciencia", dado: 4 },
         { id: "Encontrar", nome: "Encontrar", atributo: "consciencia", dado: 4 },
         { id: "Crime", nome: "Crime", atributo: "consciencia", dado: 4 },
-        { id: "Mecânica", nome: "Mecânica", atributo: "consciencia", dado: 4 },
-        { id: "Percepção", nome: "Percepção", atributo: "consciencia", dado: 4 },
-        { id: "Religião", nome: "Religião", atributo: "consciencia", dado: 4 },
+        { id: "Mecanica", nome: "Mecânica", atributo: "consciencia", dado: 4 },
+        { id: "Percepcao", nome: "Percepção", atributo: "consciencia", dado: 4 },
+        { id: "Religiao", nome: "Religião", atributo: "consciencia", dado: 4 },
 
         { id: "MCorpo", nome: "M. Corpo", atributo: "alma", dado: 4 },
         { id: "MAlma", nome: "M. Alma", atributo: "alma", dado: 4 },
-        { id: "MMaldição", nome: "M. Maldição", atributo: "alma", dado: 4 },
+        { id: "MMaldicao", nome: "M. Maldição", atributo: "alma", dado: 4 },
         { id: "MElemental", nome: "M. Elemental", atributo: "alma", dado: 4 },
         { id: "MSimples", nome: "M. Simples", atributo: "alma", dado: 4 },
         { id: "MLuminosa", nome: "M. Luminosa", atributo: "alma", dado: 4 },
@@ -125,7 +105,7 @@ const fichaInicial = {
         { id: "Enganar", nome: "Enganar", atributo: "fala", dado: 4 },
         { id: "Seduzir", nome: "Seduzir", atributo: "fala", dado: 4 },
         { id: "Intimidar", nome: "Intimidar", atributo: "fala", dado: 4 },
-        { id: "Intuição", nome: "Intuição", atributo: "fala", dado: 4 },
+        { id: "Intuicao", nome: "Intuição", atributo: "fala", dado: 4 }
     ],
     inventario: [],
     habilidades: [],
@@ -135,6 +115,7 @@ const fichaInicial = {
 };
 
 // Junta os recursos salvos com a lista atual de recursos.
+
 function mesclarRecursos(dadosSalvos) {
     const recursos = copiarDados(fichaInicial.recursos);
     const salvos = Array.isArray(dadosSalvos.recursos) ? dadosSalvos.recursos : [];
@@ -208,6 +189,7 @@ function mesclarPericias(dadosSalvos) {
 }
 
 // Recupera a ficha salva no navegador.
+
 function carregarFicha() {
     const fichaSalva = localStorage.getItem("fichaSistemaCaotico");
 
@@ -416,7 +398,8 @@ function buscarPericia(id) {
         return pericia.id === id;
     });
 }
-// Rola uma perícia:
+
+
 function rolarPericia(id) {
     const pericia = buscarPericia(id);
     const atributo = buscarAtributo(pericia.atributo);
@@ -819,7 +802,7 @@ function mostrarFicha() {
     encontrar("nomePersonagem").value = ficha.nome;
     encontrar("classePersonagem").value = ficha.classe;
     encontrar("nivelPersonagem").value = ficha.nivel;
-     encontrar("defesa").value = ficha.defesa;
+    encontrar("defesa").value = ficha.defesa;
     encontrar("conceitoPersonagem").value = ficha.conceito;
     encontrar("anotacoes").value = ficha.anotacoes;
 
@@ -852,6 +835,12 @@ encontrar("classePersonagem").addEventListener("input", function () {
 encontrar("nivelPersonagem").addEventListener("change", function () {
     ficha.nivel = Math.max(1, Number(this.value) || 1);
     this.value = ficha.nivel;
+    salvarFicha();
+});
+
+encontrar("defesa").addEventListener("change", function () {
+    ficha.defesa = Math.max(0, Number(this.value) || 0);
+    this.value = ficha.defesa;
     salvarFicha();
 });
 

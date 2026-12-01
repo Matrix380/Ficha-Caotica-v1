@@ -91,6 +91,7 @@ body {
 .nome-personagem { font: 17px Georgia, serif; }
 .campos-lado-a-lado { display: grid; grid-template-columns: 1fr 75px; gap: 10px; }
 .campos-lado-a-lado > div { min-width: 0; }
+.campos-identidade { grid-template-columns: 1fr 70px 70px; }
 textarea.campo { resize: vertical; }
 .explicacao, .ajuda { color: #807587; font-size: 10px; line-height: 1.5; }
 .explicacao { margin: 0 0 12px; }

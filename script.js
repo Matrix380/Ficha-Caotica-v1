@@ -416,11 +416,7 @@ function buscarPericia(id) {
         return pericia.id === id;
     });
 }
-
 // Rola uma perícia:
-//   1. rola os dados do bruto do atributo e pega o MAIOR resultado
-//   2. soma o fino do atributo
-//   3. soma o dado da perícia
 function rolarPericia(id) {
     const pericia = buscarPericia(id);
     const atributo = buscarAtributo(pericia.atributo);
@@ -430,36 +426,50 @@ function rolarPericia(id) {
         return;
     }
 
+    // Atributo em 0: rola 3 dados e fica com o pior.
+    const semDados = atributo.dados === 0;
+    const quantidade = semDados ? 3 : atributo.dados;
+
     const dadosDoAtributo = [];
-    for (let i = 0; i < atributo.dados; i++) {
+    for (let i = 0; i < quantidade; i++) {
         dadosDoAtributo.push(sortearDado(atributo.lado));
     }
 
-    const maior = dadosDoAtributo.length > 0 ? Math.max.apply(null, dadosDoAtributo) : 0;
+    let escolhido;
+    if (semDados) {
+        escolhido = Math.min.apply(null, dadosDoAtributo);
+    } else {
+        escolhido = Math.max.apply(null, dadosDoAtributo);
+    }
+
     const dadoDaPericia = sortearDado(pericia.dado);
-    const total = maior + atributo.fino + dadoDaPericia;
+    const total = escolhido + atributo.fino + dadoDaPericia;
 
-    mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, maior, dadoDaPericia, total);
+    mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, escolhido, semDados, dadoDaPericia, total);
 
-    const textoDados = dadosDoAtributo.length > 0 ? dadosDoAtributo.join(", ") : "sem dados";
     registrarHistorico(
-        pericia.nome + ": " + textoDados + " → " + maior + " " +
+        pericia.nome + ": " + dadosDoAtributo.join(", ") + " → " +
+        (semDados ? "pior " : "") + escolhido + " " +
         comSinal(atributo.fino) + " +" + dadoDaPericia + " = " + total + "."
     );
 }
 
 // Mostra na tela a conta completa da última rolagem.
-function mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, maior, dadoDaPericia, total) {
+function mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, escolhido, semDados, dadoDaPericia, total) {
     const caixa = encontrar("resultadoRolagem");
     const nomeAtributo = protegerTexto(atributo.nome);
 
-    // O primeiro dado com o maior valor aparece destacado.
-    const posicaoMaior = dadosDoAtributo.indexOf(maior);
-    const textoDados = dadosDoAtributo.length > 0
-        ? dadosDoAtributo.map(function (valor, posicao) {
-              return posicao === posicaoMaior ? "<b>" + valor + "</b>" : valor;
-          }).join(", ")
-        : "sem dados";
+    // O primeiro dado com o valor escolhido aparece destacado.
+    const posicaoEscolhido = dadosDoAtributo.indexOf(escolhido);
+    const textoDados = dadosDoAtributo.map(function (valor, posicao) {
+        return posicao === posicaoEscolhido ? "<b>" + valor + "</b>" : valor;
+    }).join(", ");
+
+    // Texto que explica quantos dados foram rolados.
+    const textoBrutoRolado = semDados
+        ? textoBruto(atributo) + " → 3d" + atributo.lado
+        : textoBruto(atributo);
+    const rotuloEscolhido = semDados ? "Pior resultado" : "Maior resultado";
 
     caixa.hidden = false;
     caixa.innerHTML = `
@@ -467,8 +477,8 @@ function mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, maior, dado
             ${protegerTexto(pericia.nome)} <small>(${nomeAtributo})</small>
         </div>
         <div class="resultado-linhas">
-            <div><span>Dados de ${nomeAtributo} (${textoBruto(atributo)})</span><strong>${textoDados}</strong></div>
-            <div><span>Maior resultado</span><strong>${maior}</strong></div>
+            <div><span>Dados de ${nomeAtributo} (${textoBrutoRolado})</span><strong>${textoDados}</strong></div>
+            <div><span>${rotuloEscolhido}</span><strong>${escolhido}</strong></div>
             <div><span>${nomeAtributo} Fino</span><strong>${comSinal(atributo.fino)}</strong></div>
             <div><span>${protegerTexto(pericia.nome)} (1d${pericia.dado})</span><strong>${comSinal(dadoDaPericia)}</strong></div>
         </div>
@@ -481,7 +491,9 @@ function mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, maior, dado
 
 /* ---------- RECURSOS (Vida, Esforço, Mana...) ---------- */
 
-
+// Encontra um recurso da ficha pelo id.
+// Sempre buscamos na ficha atual, porque ao restaurar a ficha
+// os objetos são recriados.
 function buscarRecurso(id) {
     return ficha.recursos.find(function (recurso) {
         return recurso.id === id;

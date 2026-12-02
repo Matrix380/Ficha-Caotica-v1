@@ -181,6 +181,23 @@ select.valor-atributo { padding: 8px 0; cursor: pointer; }
 .resultado-final span { color: var(--texto-suave); font-size: 9px; font-weight: bold; letter-spacing: 1.7px; }
 .resultado-final strong { color: var(--roxo); font: 34px Georgia, serif; }
 
+/* Barra de personagens */
+.barra-personagens { width: min(1440px, 100%); margin: auto; padding: 16px clamp(16px, 3vw, 42px) 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.rotulo-barra { color: var(--texto-suave); font-size: 9px; font-weight: bold; letter-spacing: 1.7px; }
+.seletor-personagem { width: auto; min-width: 180px; max-width: 100%; flex: 0 1 260px; }
+.botoes-personagens { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Cartão de rolagens */
+.cartao-rolagens { grid-column: 1 / -1; }
+.botoes-rolagem { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.botao-rolagem { padding: 8px 12px; }
+.cartao-rolagens .formulario-adicionar { max-width: 420px; margin-bottom: 10px; }
+
+/* Painel fixo com o resultado da rolagem */
+.painel-rolagem { position: fixed; right: 18px; bottom: 18px; z-index: 8; width: min(380px, calc(100% - 24px)); max-height: 75vh; overflow: auto; padding: 14px; border: 1px solid var(--roxo-escuro); border-radius: 11px; background: linear-gradient(145deg, #1b1524, #100e16); box-shadow: 0 14px 40px #000a; }
+.painel-rolagem[hidden] { display: none; }
+.painel-rolagem .fechar-janela { top: 6px; right: 10px; }
+
 /* Janela de gasto e recuperação de recursos */
 .fundo-janela { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 20px; background: #050308c9; }
 .fundo-janela.aberta { display: flex; }

@@ -22,6 +22,20 @@
         </div>
     </header>
 
+    <!-- Personagens: trocar, criar, excluir, baixar e carregar fichas -->
+    <nav class="barra-personagens" aria-label="Personagens">
+        <label class="rotulo-barra" for="seletorPersonagem">PERSONAGEM</label>
+        <select class="campo seletor-personagem" id="seletorPersonagem"></select>
+        <div class="botoes-personagens">
+            <button class="botao" id="botaoNovoPersonagem" type="button">＋ Novo</button>
+            <button class="botao" id="botaoExcluirPersonagem" type="button">Excluir</button>
+            <button class="botao" id="botaoExportar" type="button">⬇ Baixar ficha</button>
+            <button class="botao" id="botaoImportar" type="button">⬆ Carregar ficha</button>
+            <button class="botao botao-discreto" id="botaoBackup" type="button">Backup de todos</button>
+        </div>
+        <input type="file" id="arquivoImportar" accept=".json,application/json" hidden>
+    </nav>
+
     <main class="pagina">
         <!-- Coluna da esquerda: personagem, atributos e recursos -->
         <aside class="barra-lateral">
@@ -87,6 +101,35 @@
             </div>
 
             <div class="grade-conteudo">
+                <section class="cartao cartao-rolagens">
+                    <div class="titulo-cartao">
+                        <div>
+                            <p class="titulo-pequeno">DESTINO</p>
+                            <h2>Rolagens</h2>
+                        </div>
+                        <span class="simbolo">✶</span>
+                    </div>
+
+                    <span class="rotulo">ROLAR ATRIBUTO</span>
+                    <div class="botoes-rolagem" id="botoesAtributos"></div>
+
+                    <span class="rotulo">DADOS LIVRES</span>
+                    <form class="formulario-adicionar" id="formularioDadosLivres">
+                        <input class="campo" id="expressaoDados" type="text"
+                               placeholder="Ex.: 2d6+3" autocomplete="off" required>
+                        <button class="botao botao-principal" type="submit">Rolar</button>
+                    </form>
+                    <div class="botoes-rolagem">
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="4">d4</button>
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="6">d6</button>
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="8">d8</button>
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="10">d10</button>
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="12">d12</button>
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="20">d20</button>
+                        <button class="botao botao-rolagem" type="button" data-dado-livre="100">d100</button>
+                    </div>
+                </section>
+
                 <section class="cartao cartao-pericias">
                     <div class="titulo-cartao">
                         <div>
@@ -97,7 +140,6 @@
                     </div>
 
                     <p class="explicacao">Rolagem: maior dado do bruto (com bruto 0, rola 3 dados e fica com o pior) + fino + dado da perícia. Clique no dado da perícia para mudar o tamanho.</p>
-                    <div class="resultado-rolagem" id="resultadoRolagem" hidden aria-live="polite"></div>
                     <div class="lista-pericias" id="listaPericias"></div>
                 </section>
 
@@ -198,6 +240,12 @@
             <input class="campo" id="quantidadeRecurso" type="number" min="1" value="1" required>
             <button class="botao botao-principal botao-largo" type="submit">Confirmar</button>
         </form>
+    </div>
+
+    <!-- Painel fixo com o resultado da última rolagem -->
+    <div class="painel-rolagem" id="painelRolagem" hidden aria-live="polite">
+        <button class="fechar-janela" id="botaoFecharRolagem" type="button" aria-label="Fechar resultado">×</button>
+        <div id="resultadoRolagem"></div>
     </div>
 
     <script src="script.js"></script>

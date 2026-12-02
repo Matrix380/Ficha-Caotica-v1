@@ -1,3 +1,4 @@
+
 function encontrar(id) {
     return document.getElementById(id);
 }
@@ -7,6 +8,7 @@ function copiarDados(dados) {
     return JSON.parse(JSON.stringify(dados));
 }
 
+// Dados iniciais da ficha. Altere estes valores se quiser
 
 const fichaInicial = {
     nome: "",
@@ -14,7 +16,8 @@ const fichaInicial = {
     nivel: 1,
     defesa: 0,
     conceito: "",
- 
+    // ATRIBUTOS: cada um tem
+    
     atributos: [
         { id: "corpo", nome: "Corpo", fino: 5, dados: 3, lado: 8 },
         { id: "alma", nome: "Alma", fino: 1, dados: 2, lado: 6 },
@@ -122,7 +125,7 @@ function mesclarRecursos(dadosSalvos) {
 
     recursos.forEach(function (recurso) {
         const salvo = salvos.find(function (item) {
-            return item.id === recurso.id;
+            return item && item.id === recurso.id;
         });
 
         if (salvo) {
@@ -153,7 +156,7 @@ function mesclarAtributos(dadosSalvos) {
 
     atributos.forEach(function (atributo) {
         const salvo = salvos.find(function (item) {
-            return item.id === atributo.id || item.nome === atributo.nome;
+            return item && (item.id === atributo.id || item.nome === atributo.nome);
         });
 
         if (!salvo) return;
@@ -177,7 +180,7 @@ function mesclarPericias(dadosSalvos) {
 
     pericias.forEach(function (pericia) {
         const salva = salvas.find(function (item) {
-            return item.id === pericia.id;
+            return item && item.id === pericia.id;
         });
 
         if (salva && LADOS_PERICIA.includes(Number(salva.dado))) {
@@ -188,40 +191,113 @@ function mesclarPericias(dadosSalvos) {
     return pericias;
 }
 
-// Recupera a ficha salva no navegador.
+// Nomes das chaves usadas no armazenamento do navegador.
+const CHAVE_PERSONAGENS = "sistemaCaoticoPersonagens";
+const CHAVE_ANTIGA = "fichaSistemaCaotico";
 
-function carregarFicha() {
-    const fichaSalva = localStorage.getItem("fichaSistemaCaotico");
-
-    if (fichaSalva) {
-        try {
-            const dadosSalvos = JSON.parse(fichaSalva);
-            const fichaCarregada = Object.assign(copiarDados(fichaInicial), dadosSalvos);
-
-            fichaCarregada.recursos = mesclarRecursos(dadosSalvos);
-            fichaCarregada.atributos = mesclarAtributos(dadosSalvos);
-            fichaCarregada.pericias = mesclarPericias(dadosSalvos);
-            delete fichaCarregada.vidaAtual;
-            delete fichaCarregada.vidaMaxima;
-
-            return fichaCarregada;
-        } catch (erro) {
-            return copiarDados(fichaInicial);
-        }
-    }
-
-    return copiarDados(fichaInicial);
+// Cria um identificador único para cada personagem.
+function novoId() {
+    return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-let ficha = carregarFicha();
+// Transforma dados salvos (ou importados) em uma ficha completa e segura.
+// Campos que faltam voltam ao valor inicial; campos com tipo errado são corrigidos.
+function prepararFicha(dadosSalvos) {
+    if (!dadosSalvos || typeof dadosSalvos !== "object") {
+        return copiarDados(fichaInicial);
+    }
+
+    const fichaPronta = Object.assign(copiarDados(fichaInicial), dadosSalvos);
+
+    fichaPronta.recursos = mesclarRecursos(dadosSalvos);
+    fichaPronta.atributos = mesclarAtributos(dadosSalvos);
+    fichaPronta.pericias = mesclarPericias(dadosSalvos);
+    delete fichaPronta.vidaAtual;
+    delete fichaPronta.vidaMaxima;
+
+    ["inventario", "habilidades", "condicoes", "historico"].forEach(function (chave) {
+        if (!Array.isArray(fichaPronta[chave])) {
+            fichaPronta[chave] = [];
+        }
+    });
+
+    ["nome", "classe", "conceito", "anotacoes"].forEach(function (chave) {
+        fichaPronta[chave] = String(fichaPronta[chave] == null ? "" : fichaPronta[chave]);
+    });
+
+    fichaPronta.nivel = Math.max(1, Math.trunc(Number(fichaPronta.nivel)) || 1);
+    fichaPronta.defesa = Math.max(0, Math.trunc(Number(fichaPronta.defesa)) || 0);
+
+    return fichaPronta;
+}
+
+// Recupera todos os personagens salvos no navegador.
+// Se só existir a ficha antiga (de uma versão sem vários personagens),
+// ela é convertida no primeiro personagem.
+function carregarPersonagens() {
+    let dados = null;
+
+    try {
+        dados = JSON.parse(localStorage.getItem(CHAVE_PERSONAGENS));
+    } catch (erro) {
+        dados = null;
+    }
+
+    if (!dados || typeof dados.fichas !== "object" || dados.fichas === null) {
+        let antiga = null;
+        try {
+            antiga = JSON.parse(localStorage.getItem(CHAVE_ANTIGA));
+        } catch (erro) {
+            antiga = null;
+        }
+
+        const id = novoId();
+        dados = { ativo: id, fichas: {} };
+        dados.fichas[id] = antiga || copiarDados(fichaInicial);
+    }
+
+    Object.keys(dados.fichas).forEach(function (id) {
+        try {
+            dados.fichas[id] = prepararFicha(dados.fichas[id]);
+        } catch (erro) {
+            dados.fichas[id] = copiarDados(fichaInicial);
+        }
+    });
+
+    if (Object.keys(dados.fichas).length === 0) {
+        const id = novoId();
+        dados.fichas[id] = copiarDados(fichaInicial);
+    }
+
+    if (!dados.fichas[dados.ativo]) {
+        dados.ativo = Object.keys(dados.fichas)[0];
+    }
+
+    return dados;
+}
+
+let personagens = carregarPersonagens();
+let ficha = personagens.fichas[personagens.ativo];
+
+// Troca a ficha do personagem ativo por outra (usado ao restaurar).
+function definirFichaAtiva(novaFicha) {
+    personagens.fichas[personagens.ativo] = novaFicha;
+    ficha = novaFicha;
+}
 
 // Guarda qual recurso e qual tipo de alteração a janela está fazendo.
 let alteracaoAtual = { idRecurso: "vida", tipo: "dano" };
 
 // Salva os dados no próprio navegador. Não envia nada para a internet.
 function salvarFicha() {
-    localStorage.setItem("fichaSistemaCaotico", JSON.stringify(ficha));
-    encontrar("estadoSalvamento").textContent = "● Salvamento automático · salvo";
+    personagens.fichas[personagens.ativo] = ficha;
+
+    try {
+        localStorage.setItem(CHAVE_PERSONAGENS, JSON.stringify(personagens));
+        encontrar("estadoSalvamento").textContent = "● Salvamento automático · salvo";
+    } catch (erro) {
+        encontrar("estadoSalvamento").textContent = "⚠ Não foi possível salvar neste navegador";
+    }
 }
 
 // Evita que textos digitados pelo usuário sejam interpretados como HTML.
@@ -330,6 +406,7 @@ function mostrarAtributos() {
                 : "bruto alterado para " + textoBruto(atributo);
 
             registrarHistorico(atributo.nome + ": " + descricao + ".");
+            mostrarBotoesAtributos();
         });
     });
 }
@@ -399,7 +476,61 @@ function buscarPericia(id) {
     });
 }
 
+// Rola os dados do bruto de um atributo e escolhe um deles:
 
+function rolarBruto(atributo) {
+    const semDados = atributo.dados === 0;
+    const quantidade = semDados ? 3 : atributo.dados;
+
+    const dados = [];
+    for (let i = 0; i < quantidade; i++) {
+        dados.push(sortearDado(atributo.lado));
+    }
+
+    let escolhido;
+    if (semDados) {
+        escolhido = Math.min.apply(null, dados);
+    } else {
+        escolhido = Math.max.apply(null, dados);
+    }
+
+    // O primeiro dado com o valor escolhido aparece destacado.
+    const posicao = dados.indexOf(escolhido);
+    const textoDados = dados.map(function (valor, indice) {
+        return indice === posicao ? "<b>" + valor + "</b>" : valor;
+    }).join(", ");
+
+    return {
+        dados: dados,
+        escolhido: escolhido,
+        semDados: semDados,
+        textoDados: textoDados,
+        textoBrutoRolado: semDados
+            ? textoBruto(atributo) + " → 3d" + atributo.lado
+            : textoBruto(atributo),
+        rotulo: semDados ? "Pior resultado" : "Maior resultado"
+    };
+}
+
+// Mostra o painel de resultado (fica fixo no canto da tela).
+
+function mostrarPainelRolagem(titulo, subtitulo, linhas, total) {
+    const linhasHtml = linhas.map(function (linha) {
+        return "<div><span>" + linha[0] + "</span><strong>" + linha[1] + "</strong></div>";
+    }).join("");
+
+    encontrar("resultadoRolagem").innerHTML = `
+        <div class="resultado-titulo">${titulo} <small>${subtitulo}</small></div>
+        <div class="resultado-linhas">${linhasHtml}</div>
+        <div class="resultado-final">
+            <span>RESULTADO FINAL</span>
+            <strong>${String(total).replace("-", "−")}</strong>
+        </div>
+    `;
+    encontrar("painelRolagem").hidden = false;
+}
+
+// Rola uma perícia: bruto do atributo + fino + dado da perícia.
 function rolarPericia(id) {
     const pericia = buscarPericia(id);
     const atributo = buscarAtributo(pericia.atributo);
@@ -409,67 +540,149 @@ function rolarPericia(id) {
         return;
     }
 
-    // Atributo em 0: rola 3 dados e fica com o pior.
-    const semDados = atributo.dados === 0;
-    const quantidade = semDados ? 3 : atributo.dados;
-
-    const dadosDoAtributo = [];
-    for (let i = 0; i < quantidade; i++) {
-        dadosDoAtributo.push(sortearDado(atributo.lado));
-    }
-
-    let escolhido;
-    if (semDados) {
-        escolhido = Math.min.apply(null, dadosDoAtributo);
-    } else {
-        escolhido = Math.max.apply(null, dadosDoAtributo);
-    }
-
+    const rolagem = rolarBruto(atributo);
     const dadoDaPericia = sortearDado(pericia.dado);
-    const total = escolhido + atributo.fino + dadoDaPericia;
+    const total = rolagem.escolhido + atributo.fino + dadoDaPericia;
 
-    mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, escolhido, semDados, dadoDaPericia, total);
+    const nomePericia = protegerTexto(pericia.nome);
+    const nomeAtributo = protegerTexto(atributo.nome);
+
+    mostrarPainelRolagem(nomePericia, "(" + nomeAtributo + ")", [
+        ["Dados de " + nomeAtributo + " (" + rolagem.textoBrutoRolado + ")", rolagem.textoDados],
+        [rolagem.rotulo, rolagem.escolhido],
+        [nomeAtributo + " Fino", comSinal(atributo.fino)],
+        [nomePericia + " (1d" + pericia.dado + ")", comSinal(dadoDaPericia)]
+    ], total);
 
     registrarHistorico(
-        pericia.nome + ": " + dadosDoAtributo.join(", ") + " → " +
-        (semDados ? "pior " : "") + escolhido + " " +
+        pericia.nome + ": " + rolagem.dados.join(", ") + " → " +
+        (rolagem.semDados ? "pior " : "") + rolagem.escolhido + " " +
         comSinal(atributo.fino) + " +" + dadoDaPericia + " = " + total + "."
     );
 }
 
-// Mostra na tela a conta completa da última rolagem.
-function mostrarResultadoRolagem(pericia, atributo, dadosDoAtributo, escolhido, semDados, dadoDaPericia, total) {
-    const caixa = encontrar("resultadoRolagem");
+// Rola só o atributo: bruto + fino (sem perícia).
+function rolarAtributo(id) {
+    const atributo = buscarAtributo(id);
+    if (!atributo) return;
+
+    const rolagem = rolarBruto(atributo);
+    const total = rolagem.escolhido + atributo.fino;
     const nomeAtributo = protegerTexto(atributo.nome);
 
-    // O primeiro dado com o valor escolhido aparece destacado.
-    const posicaoEscolhido = dadosDoAtributo.indexOf(escolhido);
-    const textoDados = dadosDoAtributo.map(function (valor, posicao) {
-        return posicao === posicaoEscolhido ? "<b>" + valor + "</b>" : valor;
-    }).join(", ");
+    mostrarPainelRolagem(nomeAtributo, "(atributo)", [
+        ["Dados de " + nomeAtributo + " (" + rolagem.textoBrutoRolado + ")", rolagem.textoDados],
+        [rolagem.rotulo, rolagem.escolhido],
+        [nomeAtributo + " Fino", comSinal(atributo.fino)]
+    ], total);
 
-    // Texto que explica quantos dados foram rolados.
-    const textoBrutoRolado = semDados
-        ? textoBruto(atributo) + " → 3d" + atributo.lado
-        : textoBruto(atributo);
-    const rotuloEscolhido = semDados ? "Pior resultado" : "Maior resultado";
+    registrarHistorico(
+        atributo.nome + ": " + rolagem.dados.join(", ") + " → " +
+        (rolagem.semDados ? "pior " : "") + rolagem.escolhido + " " +
+        comSinal(atributo.fino) + " = " + total + "."
+    );
+}
 
-    caixa.hidden = false;
-    caixa.innerHTML = `
-        <div class="resultado-titulo">
-            ${protegerTexto(pericia.nome)} <small>(${nomeAtributo})</small>
-        </div>
-        <div class="resultado-linhas">
-            <div><span>Dados de ${nomeAtributo} (${textoBrutoRolado})</span><strong>${textoDados}</strong></div>
-            <div><span>${rotuloEscolhido}</span><strong>${escolhido}</strong></div>
-            <div><span>${nomeAtributo} Fino</span><strong>${comSinal(atributo.fino)}</strong></div>
-            <div><span>${protegerTexto(pericia.nome)} (1d${pericia.dado})</span><strong>${comSinal(dadoDaPericia)}</strong></div>
-        </div>
-        <div class="resultado-final">
-            <span>RESULTADO FINAL</span>
-            <strong>${total}</strong>
-        </div>
-    `;
+// Cria os botões de rolar atributo (um por atributo).
+function mostrarBotoesAtributos() {
+    const area = encontrar("botoesAtributos");
+    area.innerHTML = "";
+
+    ficha.atributos.forEach(function (atributo) {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "botao botao-rolagem";
+        botao.textContent =
+            atributo.nome + " (" + textoBruto(atributo) + " " + comSinal(atributo.fino) + ")";
+        botao.addEventListener("click", function () {
+            rolarAtributo(atributo.id);
+        });
+        area.appendChild(botao);
+    });
+}
+
+// Entende expressões como "2d6+3", "d20", "1d8+1d4-2".
+function interpretarExpressao(texto) {
+    const limpo = String(texto).toLowerCase().replace(/\s+/g, "").replace(/−/g, "-");
+
+    if (!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(limpo)) {
+        return null;
+    }
+
+    const termos = [];
+    const pedacos = limpo.match(/[+-]?(\d*d\d+|\d+)/g);
+
+    for (let i = 0; i < pedacos.length; i++) {
+        const pedaco = pedacos[i];
+        const sinal = pedaco[0] === "-" ? -1 : 1;
+        const corpo = pedaco.replace(/^[+-]/, "");
+
+        if (corpo.indexOf("d") >= 0) {
+            const partes = corpo.split("d");
+            const quantidade = partes[0] === "" ? 1 : Number(partes[0]);
+            const lados = Number(partes[1]);
+
+            if (quantidade < 1 || quantidade > 100 || lados < 2 || lados > 1000) {
+                return null;
+            }
+            termos.push({ sinal: sinal, quantidade: quantidade, lados: lados });
+        } else {
+            const valor = Number(corpo);
+            if (valor > 100000) return null;
+            termos.push({ sinal: sinal, valor: valor });
+        }
+    }
+
+    return termos;
+}
+
+// Rola dados livres, por exemplo "2d6+3".
+function rolarDadosLivres(texto) {
+    const termos = interpretarExpressao(texto);
+
+    if (!termos) {
+        alert(
+            "Não entendi \"" + texto + "\". Use o formato 2d6+3 " +
+            "(até 100 dados, de 2 a 1000 lados)."
+        );
+        return;
+    }
+
+    let total = 0;
+    const linhas = [];
+    const partesHistorico = [];
+
+    termos.forEach(function (termo) {
+        const sinalTexto = termo.sinal < 0 ? "−" : "";
+
+        if (termo.valor !== undefined) {
+            total += termo.sinal * termo.valor;
+            linhas.push(["Valor fixo", comSinal(termo.sinal * termo.valor)]);
+            partesHistorico.push(comSinal(termo.sinal * termo.valor));
+            return;
+        }
+
+        const resultados = [];
+        let soma = 0;
+        for (let i = 0; i < termo.quantidade; i++) {
+            const valor = sortearDado(termo.lados);
+            resultados.push(valor);
+            soma += valor;
+        }
+
+        total += termo.sinal * soma;
+        linhas.push([
+            sinalTexto + termo.quantidade + "d" + termo.lados,
+            resultados.join(", ") + (resultados.length > 1 ? " = " + soma : "")
+        ]);
+        partesHistorico.push(sinalTexto + "[" + resultados.join(", ") + "]");
+    });
+
+    const expressao = texto.trim();
+    mostrarPainelRolagem("Dados livres", "(" + protegerTexto(expressao) + ")", linhas, total);
+    registrarHistorico(
+        "Dados livres (" + expressao + "): " + partesHistorico.join(" ") + " = " + total + "."
+    );
 }
 
 /* ---------- RECURSOS (Vida, Esforço, Mana...) ---------- */
@@ -483,6 +696,7 @@ function buscarRecurso(id) {
     });
 }
 
+// Cria na tela um cartão para cada recurso da lista.
 function construirRecursos() {
     const area = encontrar("listaRecursos");
     area.innerHTML = "";
@@ -811,7 +1025,9 @@ function mostrarFicha() {
 
     mostrarAtributos();
     mostrarPericias();
-    encontrar("resultadoRolagem").hidden = true;
+    encontrar("painelRolagem").hidden = true;
+    mostrarBotoesAtributos();
+    mostrarSeletorPersonagens();
     mostrarRecursos();
     mostrarInventario();
     mostrarHabilidades();
@@ -823,6 +1039,7 @@ function mostrarFicha() {
 encontrar("nomePersonagem").addEventListener("input", function () {
     ficha.nome = encontrar("nomePersonagem").value;
     encontrar("tituloPersonagem").textContent = ficha.nome || "O desconhecido";
+    mostrarSeletorPersonagens();
     salvarFicha();
 });
 
@@ -917,14 +1134,208 @@ encontrar("botaoLimparHistorico").addEventListener("click", function () {
 // Restaura todos os campos para os valores iniciais.
 encontrar("botaoRestaurar").addEventListener("click", function () {
     const confirmou = confirm(
-        "Restaurar a ficha? Todos os dados atuais serão apagados."
+        "Restaurar a ficha deste personagem? Todos os dados dele serão apagados."
     );
 
     if (confirmou) {
-        ficha = copiarDados(fichaInicial);
+        definirFichaAtiva(copiarDados(fichaInicial));
         mostrarFicha();
         salvarFicha();
     }
+});
+
+/* ---------- PERSONAGENS, EXPORTAR E IMPORTAR ---------- */
+
+// Atualiza a lista de personagens no seletor do topo.
+function mostrarSeletorPersonagens() {
+    const seletor = encontrar("seletorPersonagem");
+    seletor.innerHTML = "";
+
+    Object.keys(personagens.fichas).forEach(function (id) {
+        const opcao = document.createElement("option");
+        opcao.value = id;
+        opcao.textContent = personagens.fichas[id].nome || "Personagem sem nome";
+        seletor.appendChild(opcao);
+    });
+
+    seletor.value = personagens.ativo;
+}
+
+// Passa a mostrar outro personagem.
+function trocarPersonagem(id) {
+    if (!personagens.fichas[id]) return;
+
+    personagens.ativo = id;
+    ficha = personagens.fichas[id];
+    mostrarFicha();
+    salvarFicha();
+}
+
+// Cria um personagem novo com a ficha recebida e passa a mostrá-lo.
+function adicionarPersonagem(novaFicha) {
+    const id = novoId();
+    personagens.fichas[id] = novaFicha;
+    trocarPersonagem(id);
+}
+
+encontrar("seletorPersonagem").addEventListener("change", function () {
+    trocarPersonagem(this.value);
+});
+
+encontrar("botaoNovoPersonagem").addEventListener("click", function () {
+    adicionarPersonagem(copiarDados(fichaInicial));
+    encontrar("nomePersonagem").focus();
+});
+
+encontrar("botaoExcluirPersonagem").addEventListener("click", function () {
+    const nome = ficha.nome || "Personagem sem nome";
+    const unico = Object.keys(personagens.fichas).length === 1;
+
+    const aviso = unico
+        ? "Este é o único personagem. Ele será apagado e uma ficha em branco será criada. Baixe a ficha antes se quiser guardar uma cópia."
+        : "Excluir \"" + nome + "\"? Isso não pode ser desfeito. Baixe a ficha antes se quiser guardar uma cópia.";
+
+    if (!confirm(aviso)) return;
+
+    delete personagens.fichas[personagens.ativo];
+    const restantes = Object.keys(personagens.fichas);
+
+    if (restantes.length === 0) {
+        adicionarPersonagem(copiarDados(fichaInicial));
+    } else {
+        trocarPersonagem(restantes[0]);
+    }
+});
+
+// Transforma um nome em um nome de arquivo simples: "Ana Lúcia" → "ana-lucia".
+function nomeParaArquivo(nome) {
+    const simples = String(nome)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+    return simples || "personagem";
+}
+
+// Faz o navegador baixar um arquivo JSON.
+function baixarArquivo(nomeArquivo, conteudo) {
+    const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: "application/json" });
+    const endereco = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = endereco;
+    link.download = nomeArquivo;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setTimeout(function () {
+        URL.revokeObjectURL(endereco);
+    }, 1000);
+}
+
+// Baixa a ficha do personagem que está na tela.
+encontrar("botaoExportar").addEventListener("click", function () {
+    baixarArquivo(
+        "ficha-" + nomeParaArquivo(ficha.nome) + ".json",
+        { sistema: "Sistema Caótico", versao: 1, ficha: ficha }
+    );
+});
+
+// Baixa todos os personagens de uma vez (cópia de segurança).
+encontrar("botaoBackup").addEventListener("click", function () {
+    const data = new Date().toISOString().slice(0, 10);
+    const todos = Object.keys(personagens.fichas).map(function (id) {
+        return personagens.fichas[id];
+    });
+
+    baixarArquivo(
+        "backup-sistema-caotico-" + data + ".json",
+        { sistema: "Sistema Caótico", versao: 1, personagens: todos }
+    );
+});
+
+// Descobre quais fichas existem dentro de um arquivo importado.
+// Aceita: uma ficha baixada, um backup com vários personagens ou uma ficha "solta".
+function extrairFichas(dados) {
+    if (!dados || typeof dados !== "object") return [];
+    if (Array.isArray(dados.personagens)) return dados.personagens;
+    if (dados.ficha && typeof dados.ficha === "object") return [dados.ficha];
+    if (dados.atributos || dados.recursos || dados.nome !== undefined) return [dados];
+    return [];
+}
+
+encontrar("botaoImportar").addEventListener("click", function () {
+    encontrar("arquivoImportar").click();
+});
+
+// Lê o arquivo escolhido. Cada ficha vira um personagem novo;
+// nenhum personagem existente é sobrescrito.
+encontrar("arquivoImportar").addEventListener("change", function () {
+    const arquivo = this.files[0];
+    this.value = "";
+    if (!arquivo) return;
+
+    const leitor = new FileReader();
+
+    leitor.onload = function () {
+        let fichas = [];
+
+        try {
+            fichas = extrairFichas(JSON.parse(leitor.result))
+                .filter(function (item) {
+                    return item && typeof item === "object";
+                })
+                .slice(0, 50)
+                .map(function (item) {
+                    try {
+                        return prepararFicha(item);
+                    } catch (erro) {
+                        return null;
+                    }
+                })
+                .filter(Boolean);
+        } catch (erro) {
+            fichas = [];
+        }
+
+        if (fichas.length === 0) {
+            alert("Este arquivo não parece ser uma ficha do Sistema Caótico.");
+            return;
+        }
+
+        fichas.forEach(adicionarPersonagem);
+        alert(
+            fichas.length === 1
+                ? "Ficha carregada como um novo personagem."
+                : fichas.length + " personagens carregados."
+        );
+    };
+
+    leitor.onerror = function () {
+        alert("Não foi possível ler o arquivo.");
+    };
+
+    leitor.readAsText(arquivo);
+});
+
+/* ---------- DADOS LIVRES E PAINEL DE RESULTADO ---------- */
+
+encontrar("formularioDadosLivres").addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    rolarDadosLivres(encontrar("expressaoDados").value);
+});
+
+document.querySelectorAll("[data-dado-livre]").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+        rolarDadosLivres("1d" + botao.dataset.dadoLivre);
+    });
+});
+
+encontrar("botaoFecharRolagem").addEventListener("click", function () {
+    encontrar("painelRolagem").hidden = true;
 });
 
 // Inicia o site: monta os cartões de recursos e mostra os dados carregados.
